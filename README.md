@@ -19,6 +19,8 @@ Requisitos: Python 3.11+ e `py -m pip install -r requirements.txt` (pystray e Pi
 ## O painel
 
 - **Painel**: tempo monitorado, ativo e inativo; trocas de contexto (total e por hora); tempo em concentração (blocos de 25 min ou mais na mesma atividade, ignorando interrupções de menos de 1 min); maior bloco contínuo; tempo por aplicativo; distribuição por atividade; linha do tempo do dia; tempo ativo por hora/dia/mês. Visões de dia, semana, mês e ano.
+- **Categorias**: peso de cada categoria num mapa de blocos e a abertura de cada uma: janelas com barra de tempo e visitas, números (blocos contínuos, dias com uso, duração média e maior bloco, média por dia ativo, concentração), calendário dos dias (ou horas, na visão de dia), divisão manhã/tarde e uma frase de leitura. No fim, pontos de atenção: janelas que caíram em mais de uma categoria, tempo sem regra e categorias com menos de 2%.
+- **Detalhe da janela** (clique no nome de uma janela): visitas, duração média e maior visita, comparação com o período anterior, horário típico, de onde você veio e para onde foi, cada visita com início e fim, primeira e última vez e o total do histórico.
 - **Atividades**: cada janela/documento usado no período. **Reclassificar** corrige a categoria (só no período ou em todo o histórico) e, opcionalmente, cria uma regra para as próximas vezes. Também é possível excluir o histórico de uma janela.
 - **Regras**: avaliadas da menor para a maior prioridade; a primeira que casa define a categoria. Comparação por "contém", "é igual a" ou expressão regular, no título da janela e/ou no processo. **Reaplicar ao histórico** corrige o passado sem tocar nas correções manuais.
 - **Exportar para Excel**: CSV com `;` e acentuação correta, abre direto no Excel.
@@ -46,6 +48,7 @@ timetrack/
   winapi.py      janela ativa e inatividade via API do Windows (ctypes, sem dependências)
   classifier.py  regras de classificação
   reports.py     indicadores, séries, linha do tempo, exportação CSV
+  insights.py    abertura por categoria e detalhe da janela
   db.py          SQLite, esquema, regras e configurações padrão
   server.py      servidor HTTP local + API
   static/        painel (HTML, CSS, JS, sem bibliotecas externas)

@@ -17,6 +17,7 @@
     <nav aria-label="Seções">
       <a href="#painel" data-page="painel">Painel</a>
       <a href="#atividades" data-page="atividades">Atividades</a>
+      <a href="#categorias" data-page="categorias">Categorias</a>
       <a href="#regras" data-page="regras">Regras</a>
       <a href="#config" data-page="config">Configurações</a>
     </nav>
@@ -53,6 +54,7 @@
         </article>
         <article class="card">
           <h2>Distribuição por atividade</h2>
+          <p class="muted">Clique numa atividade para ver a abertura dela.</p>
           <div id="catDonut" class="donut-wrap"></div>
         </article>
       </div>
@@ -74,11 +76,81 @@
           <h2>Janelas e documentos utilizados</h2>
           <input type="search" id="actFilter" placeholder="Filtrar por janela, app ou categoria" aria-label="Filtrar atividades">
         </div>
-        <p class="muted">Corrija a classificação de uma janela e, se quiser, crie uma regra para as próximas vezes.</p>
+        <p class="muted">Clique numa janela para ver o detalhe dela, ou numa categoria para ver a abertura. Corrija a classificação e, se quiser, crie uma regra para as próximas vezes.</p>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>Aplicativo</th><th>Janela</th><th>Categoria</th><th class="num">Tempo</th><th></th></tr></thead>
             <tbody id="actBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- CATEGORIAS -->
+    <section class="page" id="page-categorias" hidden>
+      <div class="kpis" id="ovKpis"></div>
+      <article class="card">
+        <h2>Peso de cada categoria</h2>
+        <p class="muted">A área de cada bloco é proporcional ao tempo ativo. Clique num bloco para abrir os detalhes da categoria.</p>
+        <div id="ovTree" class="treemap"></div>
+      </article>
+      <article class="card">
+        <h2>Abertura por categoria</h2>
+        <p class="muted">Clique numa categoria para ver as janelas, os números e os dias. Clique numa janela para ver o detalhe dela.</p>
+        <div class="acc" id="ovAcc"></div>
+      </article>
+      <article class="card">
+        <h2>Pontos de atenção na classificação</h2>
+        <ul class="obs" id="ovObs"></ul>
+      </article>
+    </section>
+
+    <!-- DETALHE DA JANELA -->
+    <section class="page" id="page-janela" hidden>
+      <article class="card">
+        <div class="card-head" style="align-items:flex-start">
+          <div class="win-head">
+            <p class="muted" id="winApp" style="margin:0 0 .2rem"></p>
+            <h2 id="winTitle" style="font-size:1.25rem;margin:0"></h2>
+          </div>
+          <div class="actions">
+            <a class="btn ghost" href="#atividades">Voltar</a>
+            <button type="button" class="btn" id="winReclassBtn">Reclassificar</button>
+          </div>
+        </div>
+        <dl class="facts" id="winFacts"></dl>
+      </article>
+      <div class="kpis" id="winKpis"></div>
+      <div class="grid2 even">
+        <article class="card">
+          <h2 id="winSeriesTitle">Tempo por hora</h2>
+          <div id="winSeries" class="vbars short"></div>
+        </article>
+        <article class="card">
+          <h2>Horário típico</h2>
+          <p class="muted">Em que horas do dia você usa esta janela, somando o período.</p>
+          <div id="winHours" class="vbars short"></div>
+        </article>
+      </div>
+      <div class="grid2 even">
+        <article class="card">
+          <h2>De onde você veio</h2>
+          <p class="muted">Janela usada logo antes de abrir esta.</p>
+          <ul class="flows" id="winBefore"></ul>
+        </article>
+        <article class="card">
+          <h2>Para onde você foi</h2>
+          <p class="muted">Janela usada logo depois de sair desta.</p>
+          <ul class="flows" id="winAfter"></ul>
+        </article>
+      </div>
+      <article class="card">
+        <h2>Visitas</h2>
+        <p class="muted">Cada vez que esta janela ficou em primeiro plano, da mais recente para a mais antiga.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Dia</th><th>Início</th><th>Fim</th><th class="num">Duração</th></tr></thead>
+            <tbody id="winVisits"></tbody>
           </table>
         </div>
       </article>

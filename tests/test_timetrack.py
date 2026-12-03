@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime
 from pathlib import Path
@@ -13,7 +14,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["TIMETRACK_DB"] = str(Path(_tmp) / "test.db")
 os.environ["TIMETRACK_STARTUP_DIR"] = str(Path(_tmp) / "Startup")  # nunca mexe no Windows real
 
-from timetrack import db, reports  # noqa: E402
+from timetrack import db, insights, reports  # noqa: E402
 from timetrack.classifier import PRIVATE_TITLE, classify, validate_rule  # noqa: E402
 from timetrack.server import AppContext, make_server  # noqa: E402
 from timetrack.tracker import Tracker  # noqa: E402
@@ -191,6 +192,52 @@ class ReportTests(unittest.TestCase):
         self.assertIn("Outubro - G&A.xlsm - Excel", data)
 
 
+class InsightTests(unittest.TestCase):
+    setUp = ReportTests.setUp
+    D = date(2026, 12, 3)
+
+    def test_categories_overview(self):
+        o = insights.categories_overview(self.conn, "week", self.D)
+        self.assertEqual(o["windows_n"], 3)
+        c = o["categories"][0]
+        self.assertEqual(c["category"], "Gestão de G&A")
+        self.assertGreater(c["share"], 80)
+        self.assertEqual(c["windows"][0]["title"], EXCEL[2])
+        self.assertEqual(c["windows"][0]["visits"], 2)        # interrompida pelo Outlook
+        self.assertEqual(c["blocks_n"], 1)                    # 40 s no Outlook não quebram o bloco
+        self.assertEqual(c["focus_n"], 1)
+        self.assertEqual(c["days_n"], 1)
+        self.assertEqual(c["peak_day"]["date"], "2026-12-03")
+        self.assertGreater(c["am_s"], 0)
+        self.assertEqual(c["pm_s"], 0)                        # tudo antes das 12h
+        self.assertEqual(len(c["days"]), 7)
+        self.assertEqual(sum(d["seconds"] for d in c["days"]), c["seconds"])
+        small = {x["category"] for x in o["attention"]["small"]}
+        self.assertNotIn("Gestão de G&A", small)
+        self.assertEqual(o["attention"]["split_windows"], [])
+
+    def test_overview_flags_window_in_two_categories(self):
+        self.conn.execute("UPDATE sessions SET category='Reuniões', manual=1 "
+                          "WHERE id=(SELECT MIN(id) FROM sessions WHERE process='excel.exe')")
+        self.conn.commit()
+        o = insights.categories_overview(self.conn, "day", self.D)
+        split = o["attention"]["split_windows"]
+        self.assertEqual(split[0]["title"], EXCEL[2])
+        self.assertEqual({c["category"] for c in split[0]["categories"]}, {"Gestão de G&A", "Reuniões"})
+        self.assertEqual(o["categories"][0]["days"], [])      # visão de dia usa as horas
+
+    def test_window_detail(self):
+        w = insights.window_detail(self.conn, EXCEL[0], EXCEL[2], "day", self.D)
+        self.assertEqual(w["kpis"]["visits"], 2)
+        self.assertEqual(w["category"], "Gestão de G&A")
+        self.assertEqual([n["title"] for n in w["before"]], [OUTLOOK[2]])
+        self.assertEqual({n["title"] for n in w["after"]}, {OUTLOOK[2], CHROME[2]})
+        self.assertIn(w["after"][0]["process"], ("outlook.exe", "chrome.exe"))
+        self.assertEqual(w["all_time"]["days"], 1)
+        with self.assertRaises(KeyError):
+            insights.window_detail(self.conn, "nada.exe", "x", "day", self.D)
+
+
 class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -266,6 +313,14 @@ class ServerTests(unittest.TestCase):
         self.assertIn("kpis", json.loads(body))
         self.assertEqual(self.req("/api/summary?view=xx")[0], 400)
         self.assertEqual(self.req("/api/export?view=day&date=2026-12-03")[0], 200)
+
+    def test_overview_and_window_routes(self):
+        st, body = self.req("/api/overview?view=month&date=2026-12-03")
+        self.assertEqual(st, 200)
+        self.assertIn("categories", json.loads(body))
+        self.assertEqual(self.req("/api/overview?view=xx")[0], 400)
+        self.assertEqual(self.req("/api/window?view=day&process=nada.exe&title=" + urllib.parse.quote("x y"))[0], 404)
+        self.assertEqual(self.req("/api/window?view=day")[0], 400)
 
 
 if __name__ == "__main__":

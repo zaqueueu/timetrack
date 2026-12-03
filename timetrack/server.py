@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import db, reports, startup
+from . import db, insights, reports, startup
 from .classifier import PRIVATE_TITLE, validate_rule
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -151,6 +151,21 @@ def make_handler(ctx: AppContext):
                 if view not in ("day", "week", "month", "year"):
                     raise ApiError(400, "Visão inválida.")
                 return self._json(reports.summary(conn, view, _parse_date(first("date"))))
+
+            if path in ("/api/overview", "/api/window") and method == "GET":
+                view = first("view", "day")
+                if view not in ("day", "week", "month", "year"):
+                    raise ApiError(400, "Visão inválida.")
+                ref = _parse_date(first("date"))
+                if path == "/api/overview":
+                    return self._json(insights.categories_overview(conn, view, ref))
+                process, title = first("process"), first("title", "")
+                if not process:
+                    raise ApiError(400, "Informe a janela.")
+                try:
+                    return self._json(insights.window_detail(conn, process, title, view, ref))
+                except KeyError as e:
+                    raise ApiError(404, e.args[0]) from None
 
             if path == "/api/export" and method == "GET":
                 view = first("view", "day")
