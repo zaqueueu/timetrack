@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TimeTrack</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23252423'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2376D305' stroke-width='6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#252423"/><circle cx="32" cy="32" r="19" fill="none" stroke="#76D305" stroke-width="6"/><path d="M32 32V17M32 32l11 6" stroke="#76D305" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>TimeTrack</span>
+    </div>
+    <nav aria-label="Seções">
+      <a href="#painel" data-page="painel">Painel</a>
+      <a href="#atividades" data-page="atividades">Atividades</a>
+      <a href="#regras" data-page="regras">Regras</a>
+      <a href="#config" data-page="config">Configurações</a>
+    </nav>
+    <div class="status" id="status" aria-live="polite">
+      <span class="dot"></span><span class="status-text">Conectando…</span>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar" id="periodBar">
+      <div class="segmented" role="group" aria-label="Período">
+        <button type="button" data-view="day">Dia</button>
+        <button type="button" data-view="week">Semana</button>
+        <button type="button" data-view="month">Mês</button>
+        <button type="button" data-view="year">Ano</button>
+      </div>
+      <div class="date-nav">
+        <button type="button" class="icon-btn" id="prevBtn" aria-label="Período anterior">‹</button>
+        <input type="date" id="dateInput" aria-label="Data de referência">
+        <button type="button" class="icon-btn" id="nextBtn" aria-label="Próximo período">›</button>
+        <button type="button" class="btn ghost" id="todayBtn">Hoje</button>
+      </div>
+      <div class="period-label" id="periodLabel"></div>
+      <a class="btn" id="exportBtn" href="#" download>Exportar para Excel</a>
+    </header>
+
+    <!-- PAINEL -->
+    <section class="page" id="page-painel">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <article class="card">
+          <h2>Tempo por aplicativo</h2>
+          <div id="appBars" class="hbars"></div>
+        </article>
+        <article class="card">
+          <h2>Distribuição por atividade</h2>
+          <div id="catDonut" class="donut-wrap"></div>
+        </article>
+      </div>
+      <article class="card" id="timelineCard">
+        <h2>Linha do tempo</h2>
+        <p class="muted">Sequência das atividades ao longo do expediente. Passe o mouse para ver os detalhes.</p>
+        <div id="timeline"></div>
+      </article>
+      <article class="card">
+        <h2 id="seriesTitle">Tempo ativo por hora</h2>
+        <div id="series" class="vbars"></div>
+      </article>
+    </section>
+
+    <!-- ATIVIDADES -->
+    <section class="page" id="page-atividades" hidden>
+      <article class="card">
+        <div class="card-head">
+          <h2>Janelas e documentos utilizados</h2>
+          <input type="search" id="actFilter" placeholder="Filtrar por janela, app ou categoria" aria-label="Filtrar atividades">
+        </div>
+        <p class="muted">Corrija a classificação de uma janela e, se quiser, crie uma regra para as próximas vezes.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Aplicativo</th><th>Janela</th><th>Categoria</th><th class="num">Tempo</th><th></th></tr></thead>
+            <tbody id="actBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- REGRAS -->
+    <section class="page" id="page-regras" hidden>
+      <article class="card">
+        <div class="card-head">
+          <h2>Regras de classificação</h2>
+          <div class="actions">
+            <button type="button" class="btn ghost" id="reapplyBtn">Reaplicar ao histórico</button>
+            <button type="button" class="btn" id="newRuleBtn">Nova regra</button>
+          </div>
+        </div>
+        <p class="muted">As regras são avaliadas da menor para a maior prioridade; a primeira que casar define a categoria. Correções manuais nunca são sobrescritas.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="num">Prior.</th><th>Campo</th><th>Comparação</th><th>Padrão</th><th>Categoria</th><th>Privado</th><th>Ativa</th><th></th></tr></thead>
+            <tbody id="rulesBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- CONFIG -->
+    <section class="page" id="page-config" hidden>
+      <article class="card narrow">
+        <h2>Monitoramento</h2>
+        <div class="row-between">
+          <div><strong id="pauseLabel">Monitoramento ativo</strong><p class="muted">Pausado, nada é registrado.</p></div>
+          <button type="button" class="btn" id="pauseBtn">Pausar</button>
+        </div>
+        <form id="settingsForm" class="form">
+          <label>Considerar inatividade após (minutos)
+            <input type="number" name="idle_min" min="1" max="120" required>
+          </label>
+          <label>Categoria para janelas sem regra
+            <input type="text" name="default_category" maxlength="120" required>
+          </label>
+          <button class="btn" type="submit">Salvar</button>
+          <span class="muted" id="settingsMsg" role="status"></span>
+        </form>
+      </article>
+      <article class="card narrow">
+        <h2>Privacidade</h2>
+        <ul class="plain">
+          <li>Sem capturas de tela, sem registro de teclas e sem leitura do conteúdo de documentos.</li>
+          <li>Apenas o nome do programa e o título da janela ativa são gravados.</li>
+          <li>Regras marcadas como “Privado” gravam o tempo sem o título da janela.</li>
+          <li>Nada sai deste computador. Banco local em: <code id="dbPath"></code></li>
+        </ul>
+      </article>
+      <article class="card narrow">
+        <h2>Encerrar</h2>
+        <p class="muted">Fecha o monitor e este painel. Para voltar, use o atalho “Iniciar TimeTrack”.</p>
+        <button type="button" class="btn danger" id="shutdownBtn">Encerrar TimeTrack</button>
+      </article>
+    </section>
+  </main>
+
+  <!-- Reclassificar -->
+  <dialog id="reclassDialog" aria-labelledby="reclassTitle">
+    <form method="dialog" id="reclassForm" class="form">
+      <h1 id="reclassTitle">Reclassificar atividade</h1>
+      <p class="dlg-window"><span id="reclassApp"></span><br><strong id="reclassWindow"></strong></p>
+      <label>Categoria
+        <input type="text" name="category" list="catList" required maxlength="120" autofocus>
+      </label>
+      <fieldset>
+        <legend>Aplicar a</legend>
+        <label class="inline"><input type="radio" name="scope" value="period" checked> Somente ao período exibido</label>
+        <label class="inline"><input type="radio" name="scope" value="all"> Todo o histórico desta janela</label>
+      </fieldset>
+      <label class="inline"><input type="checkbox" name="create_rule" checked> Criar regra para classificar esta janela automaticamente</label>
+      <div class="dlg-actions">
+        <button type="button" class="btn link-danger" id="deleteActBtn">Excluir do histórico</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn" value="save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Regra -->
+  <dialog id="ruleDialog" aria-labelledby="ruleTitle">
+    <form method="dialog" id="ruleForm" class="form">
+      <h1 id="ruleTitle">Regra</h1>
+      <div class="two">
+        <label>Procurar no
+          <select name="field">
+            <option value="title">Título da janela</option>
+            <option value="process">Processo (ex.: excel.exe)</option>
+            <option value="any">Título ou processo</option>
+          </select>
+        </label>
+        <label>Comparação
+          <select name="match_type">
+            <option value="contains">Contém</option>
+            <option value="equals">É igual a</option>
+            <option value="regex">Expressão regular</option>
+          </select>
+        </label>
+      </div>
+      <label>Texto ou padrão
+        <input type="text" name="pattern" required maxlength="500" autofocus>
+      </label>
+      <div class="two">
+        <label>Categoria
+          <input type="text" name="category" list="catList" required maxlength="120">
+        </label>
+        <label>Prioridade (menor = antes)
+          <input type="number" name="priority" value="10" required>
+        </label>
+      </div>
+      <label class="inline"><input type="checkbox" name="hide_title"> Privado: não gravar o título dessas janelas</label>
+      <label class="inline"><input type="checkbox" name="active" checked> Ativa</label>
+      <p class="error" id="ruleError" role="alert"></p>
+      <div class="dlg-actions">
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn" value="save">Salvar regra</button>
+      </div>
+    </form>
+  </dialog>
+
+  <datalist id="catList"></datalist>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
