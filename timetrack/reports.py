@@ -72,90 +72,21 @@ def _blocks(sessions, key_fn, tolerance=0.0):
     return merged
 
 
-def _split(s, gran):
-    """Divide uma sessão pelos baldes de tempo (hora, dia ou mês): gera (início do balde, segundos)."""
-    cur = s["start_ts"]
-    while cur < s["end_ts"]:
-        dt = datetime.fromtimestamp(cur)
-        if gran == "hour":
-            bucket = dt.replace(minute=0, second=0, microsecond=0)
-            nxt = bucket + timedelta(hours=1)
-        elif gran == "day":
-            bucket = datetime(dt.year, dt.month, dt.day)
-            nxt = bucket + timedelta(days=1)
-        else:
-            bucket = datetime(dt.year, dt.month, 1)
-            nxt = (bucket + timedelta(days=32)).replace(day=1)
-        end = min(s["end_ts"], nxt.timestamp())
-        yield bucket, end - cur
-        cur = end
-
-
-def _bucket_key(bucket: datetime, gran: str) -> str:
-    if gran == "hour":
-        return f"{bucket.hour:02d}h"
-    if gran == "day":
-        return f"{bucket:%d/%m}"
-    return f"{bucket:%m/%Y}"
-
-
-def series(active, d0, d1, gran):
-    """Tempo por hora (dia), por dia (semana/mês) ou por mês (ano), com todos os baldes."""
-    values = defaultdict(float)
-    for s in active:
-        for bucket, sec in _split(s, gran):
-            values[_bucket_key(bucket, gran)] += sec
-    return _series_skeleton(d0, d1, gran, values)
-
-
-def load_period(conn, view: str, ref: date) -> dict:
-    """Sessões do período já recortadas nos limites dele."""
+def summary(conn, view: str, ref: date) -> dict:
     d0, d1, label, gran = period_range(view, ref)
     t0, t1 = _ts(d0), _ts(d1)
     sessions = _clip(db.sessions_between(conn, t0, t1), t0, t1)
-    return {"d0": d0, "d1": d1, "label": label, "gran": gran, "t0": t0, "t1": t1,
-            "sessions": sessions, "active": [s for s in sessions if not s["idle"]]}
-
-
-def previous_ref(view: str, ref: date) -> date:
-    """Uma data dentro do período anterior ao que contém `ref`."""
-    d0, _d1, _l, _g = period_range(view, ref)
-    return d0 - timedelta(days=1)
-
-
-def kpis(sessions) -> dict:
     active = [s for s in sessions if not s["idle"]]
+
     total = sum(s["dur"] for s in sessions)
     active_s = sum(s["dur"] for s in active)
+
     switches = 0
     prev = None
     for s in active:
         if prev is not None and s["process"] != prev:
             switches += 1
         prev = s["process"]
-    cat_blocks = _blocks(active, lambda s: s["category"], FOCUS_TOLERANCE_S)
-    focus = [b for b in cat_blocks if b["end"] - b["start"] >= FOCUS_MIN_S]
-    longest = max(cat_blocks, key=lambda b: b["end"] - b["start"], default=None)
-    hours_active = active_s / 3600
-    return {
-        "monitored_s": round(total),
-        "active_s": round(active_s),
-        "idle_s": round(total - active_s),
-        "switches": switches,
-        "switches_per_hour": round(switches / hours_active, 1) if hours_active >= 0.25 else None,
-        "focus_blocks": len(focus),
-        "focus_s": round(sum(b["end"] - b["start"] for b in focus)),
-        "longest_focus": None if not longest else {
-            "category": longest["key"],
-            "seconds": round(longest["end"] - longest["start"]),
-            "start": longest["start"],
-        },
-    }
-
-
-def summary(conn, view: str, ref: date) -> dict:
-    p = load_period(conn, view, ref)
-    sessions, active, gran = p["sessions"], p["active"], p["gran"]
 
     by_app = defaultdict(float)
     by_cat = defaultdict(float)
@@ -179,6 +110,34 @@ def summary(conn, view: str, ref: date) -> dict:
         })
     activities.sort(key=lambda a: -a["seconds"])
 
+    # Série temporal (por hora no dia; por dia na semana/mês; por mês no ano).
+    series = defaultdict(float)
+    for s in active:
+        cur = s["start_ts"]
+        while cur < s["end_ts"]:
+            dt = datetime.fromtimestamp(cur)
+            if gran == "hour":
+                bucket = dt.replace(minute=0, second=0, microsecond=0)
+                nxt = bucket + timedelta(hours=1)
+                key = f"{dt.hour:02d}h"
+            elif gran == "day":
+                bucket = datetime(dt.year, dt.month, dt.day)
+                nxt = bucket + timedelta(days=1)
+                key = f"{dt:%d/%m}"
+            else:
+                bucket = datetime(dt.year, dt.month, 1)
+                nxt = (bucket + timedelta(days=32)).replace(day=1)
+                key = f"{dt:%m/%Y}"
+            end = min(s["end_ts"], nxt.timestamp())
+            series[key] += end - cur
+            cur = end
+    series_out = _series_skeleton(d0, d1, gran, series)
+
+    # Concentração: blocos contínuos na mesma categoria.
+    cat_blocks = _blocks(active, lambda s: s["category"], FOCUS_TOLERANCE_S)
+    focus = [b for b in cat_blocks if b["end"] - b["start"] >= FOCUS_MIN_S]
+    longest = max(cat_blocks, key=lambda b: b["end"] - b["start"], default=None)
+
     timeline = []
     if gran == "hour":
         for b in _blocks(sessions, lambda s: (s["category"], s["idle"])):
@@ -191,17 +150,29 @@ def summary(conn, view: str, ref: date) -> dict:
                 "apps": [a for a, _ in sorted(apps.items(), key=lambda kv: -kv[1])[:3]],
             })
 
-    prev = load_period(conn, view, previous_ref(view, ref))
+    hours_active = active_s / 3600
     return {
-        "view": view, "label": p["label"], "start": p["t0"], "end": p["t1"], "granularity": gran,
-        "kpis": kpis(sessions),
-        "previous": {"label": prev["label"], **kpis(prev["sessions"])},
-        "by_app": [{"app_name": a, "process": pr, "seconds": round(v)}
-                   for (a, pr), v in sorted(by_app.items(), key=lambda kv: -kv[1])],
+        "view": view, "label": label, "start": t0, "end": t1, "granularity": gran,
+        "kpis": {
+            "monitored_s": round(total),
+            "active_s": round(active_s),
+            "idle_s": round(total - active_s),
+            "switches": switches,
+            "switches_per_hour": round(switches / hours_active, 1) if hours_active >= 0.25 else None,
+            "focus_blocks": len(focus),
+            "focus_s": round(sum(b["end"] - b["start"] for b in focus)),
+            "longest_focus": None if not longest else {
+                "category": longest["key"],
+                "seconds": round(longest["end"] - longest["start"]),
+                "start": longest["start"],
+            },
+        },
+        "by_app": [{"app_name": a, "process": p, "seconds": round(v)}
+                   for (a, p), v in sorted(by_app.items(), key=lambda kv: -kv[1])],
         "by_category": [{"category": c, "seconds": round(v)}
                         for c, v in sorted(by_cat.items(), key=lambda kv: -kv[1])],
         "activities": activities[:300],
-        "series": series(active, p["d0"], p["d1"], gran),
+        "series": series_out,
         "timeline": timeline,
     }
 

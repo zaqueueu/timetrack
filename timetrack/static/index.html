@@ -4,23 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TimeTrack</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2384e115'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23044d41' stroke-width='6'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23252423'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2376D305' stroke-width='6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#84e115"/><circle cx="32" cy="32" r="19" fill="none" stroke="#044d41" stroke-width="6"/><path d="M32 32V17M32 32l11 6" stroke="#044d41" stroke-width="5" stroke-linecap="round"/></svg>
-      <div><b>TimeTrack</b><small>Gestão do próprio tempo</small></div>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#252423"/><circle cx="32" cy="32" r="19" fill="none" stroke="#76D305" stroke-width="6"/><path d="M32 32V17M32 32l11 6" stroke="#76D305" stroke-width="5" stroke-linecap="round"/></svg>
+      <span>TimeTrack</span>
     </div>
     <nav aria-label="Seções">
-      <a href="#painel" data-page="painel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Painel</span></a>
-      <a href="#analise" data-page="analise"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M2 20h20"/></svg><span>Análise</span></a>
-      <a href="#atividades" data-page="atividades"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg><span>Atividades</span></a>
-      <div class="nav-sub" id="navDetail" hidden><a href="#" id="navDetailLink" aria-current="page"><span></span></a></div>
-      <a href="#regras" data-page="regras"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Regras</span></a>
-      <a href="#config" data-page="config"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Configurações</span></a>
+      <a href="#painel" data-page="painel">Painel</a>
+      <a href="#atividades" data-page="atividades">Atividades</a>
+      <a href="#regras" data-page="regras">Regras</a>
+      <a href="#config" data-page="config">Configurações</a>
     </nav>
     <div class="status" id="status" aria-live="polite">
       <span class="dot"></span><span class="status-text">Conectando…</span>
@@ -28,18 +26,8 @@
   </aside>
 
   <main>
-    <header class="pagehead">
-      <div>
-        <div class="kick" id="pageKick"></div>
-        <h1 id="pageTitle">Painel</h1>
-        <div class="linha" aria-hidden="true"></div>
-      </div>
-      <span class="sp"></span>
-      <a class="btn sec" id="exportBtn" href="#" download>Exportar para Excel</a>
-    </header>
-
-    <div class="topbar" id="periodBar">
-      <div class="seg" role="group" aria-label="Período" id="viewSeg">
+    <header class="topbar" id="periodBar">
+      <div class="segmented" role="group" aria-label="Período">
         <button type="button" data-view="day">Dia</button>
         <button type="button" data-view="week">Semana</button>
         <button type="button" data-view="month">Mês</button>
@@ -49,91 +37,44 @@
         <button type="button" class="icon-btn" id="prevBtn" aria-label="Período anterior">‹</button>
         <input type="date" id="dateInput" aria-label="Data de referência">
         <button type="button" class="icon-btn" id="nextBtn" aria-label="Próximo período">›</button>
-        <button type="button" class="btn sec small" id="todayBtn">Hoje</button>
+        <button type="button" class="btn ghost" id="todayBtn">Hoje</button>
       </div>
-    </div>
+      <div class="period-label" id="periodLabel"></div>
+      <a class="btn" id="exportBtn" href="#" download>Exportar para Excel</a>
+    </header>
 
     <!-- PAINEL -->
     <section class="page" id="page-painel">
       <div class="kpis" id="kpis"></div>
       <div class="grid2">
-        <article class="box">
+        <article class="card">
           <h2>Tempo por aplicativo</h2>
-          <p class="sub">Programas em primeiro plano, com teclado ou mouse em uso.</p>
           <div id="appBars" class="hbars"></div>
         </article>
-        <article class="box">
+        <article class="card">
           <h2>Distribuição por atividade</h2>
-          <p class="sub">Clique numa atividade para ver o detalhe dela.</p>
           <div id="catDonut" class="donut-wrap"></div>
         </article>
       </div>
-      <article class="box" id="timelineCard">
+      <article class="card" id="timelineCard">
         <h2>Linha do tempo</h2>
-        <p class="sub">Sequência das atividades ao longo do expediente. Passe o mouse para ver os detalhes.</p>
+        <p class="muted">Sequência das atividades ao longo do expediente. Passe o mouse para ver os detalhes.</p>
         <div id="timeline"></div>
       </article>
-      <article class="box">
+      <article class="card">
         <h2 id="seriesTitle">Tempo ativo por hora</h2>
         <div id="series" class="vbars"></div>
       </article>
     </section>
 
-    <!-- ANÁLISE -->
-    <section class="page" id="page-analise" hidden>
-      <div class="box-head">
-        <p class="sub" style="margin:0">Filtre por uma atividade para ver só os horários, a fragmentação e as trocas dela.</p>
-        <label class="actions">Atividade
-          <select id="anaCat"><option value="">Todas</option></select>
-        </label>
-      </div>
-      <article class="box">
-        <h2>Mapa de calor da semana</h2>
-        <p class="sub">Tempo ativo por dia da semana e hora, somando o período. Quanto mais escuro, mais tempo.</p>
-        <div id="heatmap"></div>
-      </article>
-      <article class="box" id="calendarBox">
-        <h2>Calendário</h2>
-        <p class="sub">Um quadrado por dia, pela quantidade de tempo ativo. Clique num dia para abrir o painel dele.</p>
-        <div id="calendar"></div>
-      </article>
-      <article class="box">
-        <h2 id="stackedTitle">Atividades por dia</h2>
-        <p class="sub">Como o tempo de cada período se dividiu entre as atividades.</p>
-        <div id="stacked"></div>
-      </article>
-      <article class="box">
-        <h2>Onde foi o tempo: atividade → janela</h2>
-        <p class="sub">A área de cada bloco é o tempo. Clique numa atividade para abrir as janelas dela e numa janela para ver o detalhe.</p>
-        <div class="tm-crumbs" id="tmCrumbs"></div>
-        <div class="treemap" id="treemap"></div>
-      </article>
-      <div class="grid2 even">
-        <article class="box">
-          <h2>Fragmentação do foco</h2>
-          <p class="sub" id="fragSub">Quanto tempo você fica numa janela antes de trocar.</p>
-          <div id="frag" class="vbars short"></div>
-        </article>
-        <article class="box">
-          <h2>Trocas mais frequentes</h2>
-          <p class="sub">De onde para onde você mais troca, sem pausa no meio.</p>
-          <div class="seg" role="group" aria-label="Tipo de troca" id="flowKind" style="margin-bottom:14px">
-            <button type="button" data-kind="apps" aria-pressed="true">Programas</button>
-            <button type="button" data-kind="categories" aria-pressed="false">Atividades</button>
-          </div>
-          <ul class="flows" id="flows"></ul>
-        </article>
-      </div>
-    </section>
-
     <!-- ATIVIDADES -->
     <section class="page" id="page-atividades" hidden>
-      <article class="box">
-        <div class="box-head">
+      <article class="card">
+        <div class="card-head">
           <h2>Janelas e documentos utilizados</h2>
           <input type="search" id="actFilter" placeholder="Filtrar por janela, app ou categoria" aria-label="Filtrar atividades">
         </div>
-        <p class="sub">Clique numa janela ou numa categoria para ver o detalhe. Corrija a classificação e, se quiser, crie uma regra para as próximas vezes.</p>
+        <p class="muted">Corrija a classificação de uma janela e, se quiser, crie uma regra para as próximas vezes.</p>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th>Aplicativo</th><th>Janela</th><th>Categoria</th><th class="num">Tempo</th><th></th></tr></thead>
@@ -143,116 +84,17 @@
       </article>
     </section>
 
-    <!-- DETALHE DA CATEGORIA -->
-    <section class="page" id="page-categoria" hidden>
-      <div class="kpis" id="catKpis"></div>
-      <div class="grid2 even">
-        <article class="box">
-          <h2 id="catSeriesTitle">Tempo por hora</h2>
-          <div id="catSeries" class="vbars short"></div>
-        </article>
-        <article class="box">
-          <h2>Horário típico</h2>
-          <p class="sub">Em que horas do dia esta atividade acontece, somando o período.</p>
-          <div id="catHours" class="vbars short"></div>
-        </article>
-      </div>
-      <div class="grid2">
-        <article class="box">
-          <h2>Janelas e documentos</h2>
-          <p class="sub">Clique numa janela para ver o detalhe dela.</p>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Janela</th><th class="num">Visitas</th><th class="num">Tempo</th><th class="num">%</th></tr></thead>
-              <tbody id="catWindows"></tbody>
-            </table>
-          </div>
-        </article>
-        <div class="page">
-          <article class="box">
-            <h2>Programas</h2>
-            <div id="catApps" class="hbars"></div>
-          </article>
-          <article class="box" id="catWeekBox">
-            <h2>Por dia da semana</h2>
-            <div id="catWeek" class="vbars short"></div>
-          </article>
-        </div>
-      </div>
-      <div class="grid2 even">
-        <article class="box">
-          <h2>Maiores blocos contínuos</h2>
-          <p class="sub">Trechos seguidos nesta atividade. Interrupções de menos de 1 minuto não quebram o bloco.</p>
-          <div class="table-wrap">
-            <table class="table">
-              <thead><tr><th>Quando</th><th class="num">Janelas</th><th class="num">Duração</th><th></th></tr></thead>
-              <tbody id="catBlocks"></tbody>
-            </table>
-          </div>
-        </article>
-        <article class="box">
-          <h2>Regras que classificam aqui</h2>
-          <p class="sub">Janelas que casam com estas regras entram nesta atividade.</p>
-          <ul class="plain" id="catRules"></ul>
-        </article>
-      </div>
-    </section>
-
-    <!-- DETALHE DA JANELA -->
-    <section class="page" id="page-janela" hidden>
-      <article class="box">
-        <div class="box-head" style="align-items:flex-start">
-          <dl class="facts" id="winFacts" style="flex:1"></dl>
-          <button type="button" class="btn" id="winReclassBtn">Reclassificar</button>
-        </div>
-      </article>
-      <div class="kpis" id="winKpis"></div>
-      <div class="grid2 even">
-        <article class="box">
-          <h2 id="winSeriesTitle">Tempo por hora</h2>
-          <div id="winSeries" class="vbars short"></div>
-        </article>
-        <article class="box">
-          <h2>Horário típico</h2>
-          <p class="sub">Em que horas do dia você usa esta janela, somando o período.</p>
-          <div id="winHours" class="vbars short"></div>
-        </article>
-      </div>
-      <div class="grid2 even">
-        <article class="box">
-          <h2>De onde você veio</h2>
-          <p class="sub">Janela usada logo antes de abrir esta.</p>
-          <ul class="flows" id="winBefore"></ul>
-        </article>
-        <article class="box">
-          <h2>Para onde você foi</h2>
-          <p class="sub">Janela usada logo depois de sair desta.</p>
-          <ul class="flows" id="winAfter"></ul>
-        </article>
-      </div>
-      <article class="box">
-        <h2>Visitas</h2>
-        <p class="sub">Cada vez que esta janela ficou em primeiro plano, da mais recente para a mais antiga.</p>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Dia</th><th>Início</th><th>Fim</th><th class="num">Duração</th></tr></thead>
-            <tbody id="winVisits"></tbody>
-          </table>
-        </div>
-      </article>
-    </section>
-
     <!-- REGRAS -->
     <section class="page" id="page-regras" hidden>
-      <article class="box">
-        <div class="box-head">
+      <article class="card">
+        <div class="card-head">
           <h2>Regras de classificação</h2>
           <div class="actions">
-            <button type="button" class="btn sec" id="reapplyBtn">Reaplicar ao histórico</button>
+            <button type="button" class="btn ghost" id="reapplyBtn">Reaplicar ao histórico</button>
             <button type="button" class="btn" id="newRuleBtn">Nova regra</button>
           </div>
         </div>
-        <p class="sub">As regras são avaliadas da menor para a maior prioridade; a primeira que casar define a categoria. Correções manuais nunca são sobrescritas.</p>
+        <p class="muted">As regras são avaliadas da menor para a maior prioridade; a primeira que casar define a categoria. Correções manuais nunca são sobrescritas.</p>
         <div class="table-wrap">
           <table class="table">
             <thead><tr><th class="num">Prior.</th><th>Campo</th><th>Comparação</th><th>Padrão</th><th>Categoria</th><th>Privado</th><th>Ativa</th><th></th></tr></thead>
@@ -264,16 +106,16 @@
 
     <!-- CONFIG -->
     <section class="page" id="page-config" hidden>
-      <article class="box narrow">
+      <article class="card narrow">
         <h2>Monitoramento</h2>
-        <div class="row-between" style="margin-top:14px">
-          <div><strong id="pauseLabel">Monitoramento ativo</strong><p class="sub">Quando pausado, nada é registrado.</p></div>
+        <div class="row-between">
+          <div><strong id="pauseLabel">Monitoramento ativo</strong><p class="muted">Quando pausado, nada é registrado.</p></div>
           <button type="button" class="btn" id="pauseBtn">Pausar</button>
         </div>
         <div class="row-between">
           <div>
             <strong id="startupLabel">Iniciar com o Windows</strong>
-            <p class="sub">Abre o TimeTrack em segundo plano ao entrar no Windows, sem abrir o painel.</p>
+            <p class="muted">Abre o TimeTrack em segundo plano ao entrar no Windows, sem abrir o painel.</p>
           </div>
           <label class="toggle">
             <input type="checkbox" role="switch" id="startupToggle" aria-labelledby="startupLabel">
@@ -288,21 +130,21 @@
             <input type="text" name="default_category" maxlength="120" required>
           </label>
           <button class="btn" type="submit">Salvar</button>
-          <span class="sub" id="settingsMsg" role="status"></span>
+          <span class="muted" id="settingsMsg" role="status"></span>
         </form>
       </article>
-      <article class="box narrow">
+      <article class="card narrow">
         <h2>Privacidade</h2>
-        <ul class="plain" style="margin-top:10px">
+        <ul class="plain">
           <li>Sem capturas de tela, sem registro de teclas e sem leitura do conteúdo de documentos.</li>
           <li>Apenas o nome do programa e o título da janela ativa são gravados.</li>
           <li>Regras marcadas como “Privado” gravam o tempo sem o título da janela.</li>
           <li>Nada sai deste computador. Banco local em: <code id="dbPath"></code></li>
         </ul>
       </article>
-      <article class="box narrow">
+      <article class="card narrow">
         <h2>Encerrar</h2>
-        <p class="sub">Fecha o monitor e este painel. Para voltar, use o atalho “Iniciar TimeTrack”.</p>
+        <p class="muted">Fecha o monitor e este painel. Para voltar, use o atalho “Iniciar TimeTrack”.</p>
         <button type="button" class="btn danger" id="shutdownBtn">Encerrar TimeTrack</button>
       </article>
     </section>
@@ -325,7 +167,7 @@
       <div class="dlg-actions">
         <button type="button" class="btn link-danger" id="deleteActBtn">Excluir do histórico</button>
         <span class="spacer"></span>
-        <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
         <button class="btn" value="save">Salvar</button>
       </div>
     </form>
@@ -367,7 +209,7 @@
       <p class="error" id="ruleError" role="alert"></p>
       <div class="dlg-actions">
         <span class="spacer"></span>
-        <button class="btn sec" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
         <button class="btn" value="save">Salvar regra</button>
       </div>
     </form>
