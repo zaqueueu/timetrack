@@ -79,7 +79,7 @@ function setPage(page) {
   }
   $("#periodBar").hidden = !(page === "painel" || page === "atividades");
   if (page === "regras") loadRules();
-  if (page === "config") loadSettings();
+  if (page === "config") { loadSettings(); loadStartup(); }
 }
 
 function shiftDate(dir) {
@@ -400,6 +400,25 @@ async function saveSettings(e) {
   } catch (err) { toast(err.message, true); }
 }
 
+async function loadStartup() {
+  const t = $("#startupToggle");
+  try { t.checked = (await api("/api/startup")).enabled; }
+  catch (e) { toast(e.message, true); }
+}
+
+async function toggleStartup(e) {
+  const t = e.target, want = t.checked;
+  t.disabled = true;
+  try {
+    const r = await api("/api/startup", { method: "PUT", body: { enabled: want } });
+    t.checked = r.enabled;
+    toast(r.enabled ? "O TimeTrack vai iniciar junto com o Windows." : "Início automático desativado.");
+  } catch (err) {
+    t.checked = !want;
+    toast(err.message, true);
+  } finally { t.disabled = false; }
+}
+
 let paused = false;
 async function refreshStatus() {
   const box = $("#status"), txt = box.querySelector(".status-text");
@@ -447,6 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#reapplyBtn").addEventListener("click", reapplyRules);
   $("#settingsForm").addEventListener("submit", saveSettings);
   $("#pauseBtn").addEventListener("click", togglePause);
+  $("#startupToggle").addEventListener("change", toggleStartup);
   $("#shutdownBtn").addEventListener("click", shutdownApp);
   window.addEventListener("hashchange", () => setPage(location.hash.slice(1)));
 

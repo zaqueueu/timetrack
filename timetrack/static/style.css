@@ -162,3 +162,13 @@ ul.plain { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: colum
 .toast { position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--graphite); color: #fff; padding: .7rem 1rem; border-radius: 10px; font-size: .9rem; opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: none; max-width: 420px; }
 .toast.show { opacity: 1; transform: none; }
 .toast.err { background: var(--danger); }
+
+/* ---- Interruptor liga/desliga ---- */
+.toggle { position: relative; display: inline-flex; flex: none; cursor: pointer; }
+.toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.toggle span { width: 46px; height: 26px; border-radius: 99px; background: #cfcfc9; transition: background .15s; position: relative; }
+.toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .15s; }
+.toggle input:checked + span { background: var(--green); }
+.toggle input:checked + span::after { transform: translateX(20px); }
+.toggle input:focus-visible + span { outline: 3px solid rgb(118 211 5 / .55); outline-offset: 2px; }
+.toggle input:disabled + span { opacity: .6; }

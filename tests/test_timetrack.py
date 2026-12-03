@@ -11,6 +11,7 @@ from pathlib import Path
 
 _tmp = tempfile.mkdtemp()
 os.environ["TIMETRACK_DB"] = str(Path(_tmp) / "test.db")
+os.environ["TIMETRACK_STARTUP_DIR"] = str(Path(_tmp) / "Startup")  # nunca mexe no Windows real
 
 from timetrack import db, reports  # noqa: E402
 from timetrack.classifier import PRIVATE_TITLE, classify, validate_rule  # noqa: E402
@@ -245,6 +246,19 @@ class ServerTests(unittest.TestCase):
         # Outro programa na mesma porta (ex.: FINAN na 8765) deve impedir o início.
         with self.assertRaises(OSError):
             make_server(AppContext(), self.port)
+
+    def test_startup_toggle(self):
+        st, body = self.req("/api/startup")
+        self.assertEqual((st, json.loads(body)["enabled"]), (200, False))
+        st, body = self.req("/api/startup", "PUT", {"enabled": True})
+        self.assertEqual((st, json.loads(body)["enabled"]), (200, True))
+        lnk = Path(os.environ["TIMETRACK_STARTUP_DIR"]) / "TimeTrack.lnk"
+        self.assertTrue(lnk.exists())
+        st, body = self.req("/api/startup", "PUT", {"enabled": False})
+        self.assertFalse(json.loads(body)["enabled"])
+        self.assertFalse(lnk.exists())
+        self.assertEqual(self.req("/api/startup", "PUT", {"enabled": True},
+                                  headers={"X-TimeTrack": ""})[0], 403)
 
     def test_summary_and_export(self):
         st, body = self.req("/api/summary?view=week&date=2026-12-03")

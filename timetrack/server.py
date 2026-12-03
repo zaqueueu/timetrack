@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import db, reports
+from . import db, reports, startup
 from .classifier import PRIVATE_TITLE, validate_rule
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -259,6 +259,17 @@ def make_handler(ctx: AppContext):
                 db.set_setting(conn, "paused", "1" if paused else "0")
                 ctx.changed()
                 return self._json({"paused": paused})
+
+            if path == "/api/startup":
+                if method == "GET":
+                    return self._json({"enabled": startup.is_enabled()})
+                if method == "PUT":
+                    want = bool(self._body().get("enabled"))
+                    try:
+                        enabled = startup.set_enabled(want)
+                    except Exception as exc:
+                        raise ApiError(500, f"Não foi possível alterar o início automático: {exc}")
+                    return self._json({"enabled": enabled})
 
             if path == "/api/shutdown" and method == "POST":
                 self._json({"ok": True})

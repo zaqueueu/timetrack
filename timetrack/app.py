@@ -5,46 +5,11 @@ import threading
 import urllib.request
 import webbrowser
 
-from . import db
+from . import db, startup
 from .server import APP_MARKER, AppContext, make_server
 from .tracker import start_in_thread
 
 DEFAULT_PORT = 8790
-SHORTCUT_NAME = "TimeTrack.lnk"
-
-
-def _startup_shortcut():
-    import os
-    from pathlib import Path
-    return Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Startup" / SHORTCUT_NAME
-
-
-def install_startup():
-    """Cria um atalho na pasta Inicializar do Windows (pyw, sem console)."""
-    import shutil
-    import subprocess
-    import sys
-    from pathlib import Path
-    pyw = Path(sys.executable).with_name("pythonw.exe")
-    if not pyw.exists():
-        pyw = Path(shutil.which("pyw") or "pyw")
-    project = Path(__file__).resolve().parent.parent
-    ps = (
-        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:TT_LNK);"
-        "$s.TargetPath=$env:TT_TARGET;$s.Arguments='-m timetrack --no-browser';"
-        "$s.WorkingDirectory=$env:TT_DIR;$s.Description='TimeTrack - gestão de tempo local';$s.Save()"
-    )
-    env = {**__import__("os").environ, "TT_LNK": str(_startup_shortcut()),
-           "TT_TARGET": str(pyw), "TT_DIR": str(project)}
-    subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True, env=env)
-    print(f"Atalho criado: {_startup_shortcut()}")
-
-
-def uninstall_startup():
-    lnk = _startup_shortcut()
-    if lnk.exists():
-        lnk.unlink()
-    print("Início automático removido.")
 
 
 def already_running(port: int) -> bool:
@@ -85,9 +50,12 @@ def main(argv=None):
     ap.add_argument("--uninstall-startup", action="store_true", help="não iniciar com o Windows")
     args = ap.parse_args(argv)
     if args.install_startup:
-        return install_startup()
+        print(f"Atalho criado: {startup.enable()}")
+        return
     if args.uninstall_startup:
-        return uninstall_startup()
+        startup.disable()
+        print("Início automático removido.")
+        return
     url = f"http://127.0.0.1:{args.port}/"
 
     if already_running(args.port):
@@ -141,11 +109,19 @@ def main(argv=None):
                     conn.close()
                 tracker.request_reload()
 
+            def toggle_startup(_icon, _item):
+                try:
+                    startup.set_enabled(not startup.is_enabled())
+                except Exception as exc:
+                    _alert(f"Não foi possível alterar o início automático:\n{exc}")
+
             icon = pystray.Icon(
                 "TimeTrack", _tray_image(), "TimeTrack — monitoramento local",
                 menu=pystray.Menu(
                     pystray.MenuItem("Abrir painel", lambda *_: webbrowser.open(url), default=True),
                     pystray.MenuItem("Pausar monitoramento", toggle_pause, checked=is_paused),
+                    pystray.MenuItem("Iniciar com o Windows", toggle_startup,
+                                     checked=lambda _item: startup.is_enabled()),
                     pystray.Menu.SEPARATOR,
                     pystray.MenuItem("Encerrar TimeTrack", lambda *_: shutdown()),
                 ),

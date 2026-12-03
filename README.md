@@ -10,7 +10,9 @@ Monitor local de produtividade para Windows. Registra qual janela está **efetiv
 | `INSTALAR_INICIALIZACAO.bat` | Faz o TimeTrack iniciar junto com o Windows (sem abrir o painel) |
 | `REMOVER_INICIALIZACAO.bat` | Desfaz o início automático |
 
-Pelo ícone na bandeja: **Abrir painel**, **Pausar monitoramento** e **Encerrar**. Abrir o `INICIAR.bat` com o TimeTrack já rodando só abre o painel.
+O início automático também pode ser ligado e desligado pelo interruptor **Iniciar com o Windows** em Configurações, ou pelo ícone na bandeja. É só um atalho na pasta Inicializar do usuário: não mexe no registro nem pede administrador.
+
+Pelo ícone na bandeja: **Abrir painel**, **Pausar monitoramento**, **Iniciar com o Windows** e **Encerrar**. Abrir o `INICIAR.bat` com o TimeTrack já rodando só abre o painel.
 
 Requisitos: Python 3.11+ e `py -m pip install -r requirements.txt` (pystray e Pillow, só para o ícone da bandeja; sem eles o app roda sem ícone e é encerrado pelo painel em Configurações).
 
@@ -38,7 +40,8 @@ Requisitos: Python 3.11+ e `py -m pip install -r requirements.txt` (pystray e Pi
 
 ```
 timetrack/
-  app.py         ponto de entrada, ícone da bandeja, início automático
+  app.py         ponto de entrada e ícone da bandeja
+  startup.py     liga/desliga o início com o Windows
   tracker.py     motor de monitoramento (sessões, inatividade, pausa, suspensão)
   winapi.py      janela ativa e inatividade via API do Windows (ctypes, sem dependências)
   classifier.py  regras de classificação

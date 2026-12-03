@@ -109,8 +109,18 @@
       <article class="card narrow">
         <h2>Monitoramento</h2>
         <div class="row-between">
-          <div><strong id="pauseLabel">Monitoramento ativo</strong><p class="muted">Pausado, nada é registrado.</p></div>
+          <div><strong id="pauseLabel">Monitoramento ativo</strong><p class="muted">Quando pausado, nada é registrado.</p></div>
           <button type="button" class="btn" id="pauseBtn">Pausar</button>
+        </div>
+        <div class="row-between">
+          <div>
+            <strong id="startupLabel">Iniciar com o Windows</strong>
+            <p class="muted">Abre o TimeTrack em segundo plano ao entrar no Windows, sem abrir o painel.</p>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" role="switch" id="startupToggle" aria-labelledby="startupLabel">
+            <span aria-hidden="true"></span>
+          </label>
         </div>
         <form id="settingsForm" class="form">
           <label>Considerar inatividade após (minutos)
