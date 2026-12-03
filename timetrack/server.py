@@ -8,12 +8,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import db, reports, startup
+from . import db, insights, reports, startup
 from .classifier import PRIVATE_TITLE, validate_rule
 
 STATIC_DIR = Path(__file__).parent / "static"
 APP_MARKER = "TimeTrack"
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+FONT_TYPES = {".woff": "font/woff", ".woff2": "font/woff2", ".otf": "font/otf", ".ttf": "font/ttf"}
 
 
 class AppContext:
@@ -125,7 +126,8 @@ def make_handler(ctx: AppContext):
             target = (STATIC_DIR / path.lstrip("/")).resolve()
             if STATIC_DIR.resolve() not in target.parents or not target.is_file():
                 return self._send(404, b"Not found", "text/plain")
-            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            ctype = (FONT_TYPES.get(target.suffix.lower())
+                     or mimetypes.guess_type(target.name)[0] or "application/octet-stream")
             if ctype.startswith("text/") or ctype.endswith("javascript"):
                 ctype += "; charset=utf-8"
             self._send(200, target.read_bytes(), ctype)
@@ -151,6 +153,26 @@ def make_handler(ctx: AppContext):
                 if view not in ("day", "week", "month", "year"):
                     raise ApiError(400, "Visão inválida.")
                 return self._json(reports.summary(conn, view, _parse_date(first("date"))))
+
+            if path in ("/api/analysis", "/api/category", "/api/window") and method == "GET":
+                view = first("view", "day")
+                if view not in ("day", "week", "month", "year"):
+                    raise ApiError(400, "Visão inválida.")
+                ref = _parse_date(first("date"))
+                if path == "/api/analysis":
+                    return self._json(insights.analysis(conn, view, ref, first("category") or None))
+                if path == "/api/category":
+                    name = first("name")
+                    if not name:
+                        raise ApiError(400, "Informe a categoria.")
+                    return self._json(insights.category_detail(conn, name, view, ref))
+                process, title = first("process"), first("title", "")
+                if not process:
+                    raise ApiError(400, "Informe a janela.")
+                try:
+                    return self._json(insights.window_detail(conn, process, title, view, ref))
+                except KeyError as e:
+                    raise ApiError(404, e.args[0]) from None
 
             if path == "/api/export" and method == "GET":
                 view = first("view", "day")

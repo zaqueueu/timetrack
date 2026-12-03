@@ -19,6 +19,10 @@ Requisitos: Python 3.11+ e `py -m pip install -r requirements.txt` (pystray e Pi
 ## O painel
 
 - **Painel**: tempo monitorado, ativo e inativo; trocas de contexto (total e por hora); tempo em concentração (blocos de 25 min ou mais na mesma atividade, ignorando interrupções de menos de 1 min); maior bloco contínuo; tempo por aplicativo; distribuição por atividade; linha do tempo do dia; tempo ativo por hora/dia/mês. Visões de dia, semana, mês e ano.
+- **Análise**: mapa de calor (dia da semana × hora), calendário do mês/ano, atividades empilhadas por dia, mapa de blocos atividade → janela (clique para descer um nível), fragmentação do foco (quanto tempo você fica numa janela antes de trocar) e trocas mais frequentes entre programas e entre atividades. Dá para filtrar tudo por uma atividade.
+- **Detalhe da atividade** (clique numa atividade em qualquer tela): tempo e comparação com o período anterior, concentração, horário típico, dia da semana, janelas e programas, maiores blocos contínuos e as regras que classificam ali.
+- **Detalhe da janela** (clique numa janela): visitas, duração média e maior visita, horário típico, de onde você veio e para onde foi, primeira e última vez e o total de todo o histórico.
+- Os indicadores do Painel mostram a diferença em relação ao período anterior.
 - **Atividades**: cada janela/documento usado no período. **Reclassificar** corrige a categoria (só no período ou em todo o histórico) e, opcionalmente, cria uma regra para as próximas vezes. Também é possível excluir o histórico de uma janela.
 - **Regras**: avaliadas da menor para a maior prioridade; a primeira que casa define a categoria. Comparação por "contém", "é igual a" ou expressão regular, no título da janela e/ou no processo. **Reaplicar ao histórico** corrige o passado sem tocar nas correções manuais.
 - **Exportar para Excel**: CSV com `;` e acentuação correta, abre direto no Excel.
@@ -46,6 +50,7 @@ timetrack/
   winapi.py      janela ativa e inatividade via API do Windows (ctypes, sem dependências)
   classifier.py  regras de classificação
   reports.py     indicadores, séries, linha do tempo, exportação CSV
+  insights.py    análise, detalhe da atividade e detalhe da janela
   db.py          SQLite, esquema, regras e configurações padrão
   server.py      servidor HTTP local + API
   static/        painel (HTML, CSS, JS, sem bibliotecas externas)
@@ -56,7 +61,7 @@ Testes: `py -m unittest discover -s tests`
 
 ## Fonte Lufga
 
-O painel usa a Lufga se ela estiver instalada no Windows; caso contrário, usa Segoe UI.
+O painel segue o design system (menu verde-escuro, verde-prestes no item ativo, nos botões e nos números) e usa a Lufga se ela estiver instalada no Windows ou se os arquivos estiverem em `timetrack/static/brand/` (`lufga-300.woff` … `lufga-800.otf`). Essa pasta fica fora do Git porque a fonte é licenciada; sem ela, o painel usa Segoe UI.
 
 ## Próximos passos possíveis
 

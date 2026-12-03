@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime
 from pathlib import Path
@@ -13,7 +14,7 @@ _tmp = tempfile.mkdtemp()
 os.environ["TIMETRACK_DB"] = str(Path(_tmp) / "test.db")
 os.environ["TIMETRACK_STARTUP_DIR"] = str(Path(_tmp) / "Startup")  # nunca mexe no Windows real
 
-from timetrack import db, reports  # noqa: E402
+from timetrack import db, insights, reports  # noqa: E402
 from timetrack.classifier import PRIVATE_TITLE, classify, validate_rule  # noqa: E402
 from timetrack.server import AppContext, make_server  # noqa: E402
 from timetrack.tracker import Tracker  # noqa: E402
@@ -190,6 +191,55 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(data.startswith("\ufeffData;"))
         self.assertIn("Outubro - G&A.xlsm - Excel", data)
 
+    def test_summary_compares_with_previous_period(self):
+        s = reports.summary(self.conn, "day", date(2026, 12, 4))
+        self.assertEqual(s["kpis"]["active_s"], 0)
+        self.assertGreater(s["previous"]["active_s"], 2600)  # o dia 03 é o "dia anterior"
+
+
+class InsightTests(ReportTests.__base__):
+    setUp = ReportTests.setUp
+    D = date(2026, 12, 3)
+
+    def test_analysis(self):
+        a = insights.analysis(self.conn, "week", self.D)
+        self.assertEqual(len(a["heatmap"]), 7)
+        self.assertGreater(a["heatmap"][3][9], 2600)          # quinta-feira, 9h
+        self.assertEqual(len(a["days"]), 7)
+        self.assertEqual(a["treemap"][0]["category"], "Gestão de G&A")
+        self.assertEqual(a["treemap"][0]["windows"][0]["title"], EXCEL[2])
+        frag = a["fragmentation"]
+        self.assertEqual(frag["visits"], 4)                   # Excel, Outlook, Excel, Chrome
+        self.assertEqual(sum(b["count"] for b in frag["buckets"]), 4)
+        apps = {(f["from"], f["to"]): f["count"] for f in a["transitions"]["apps"]}
+        self.assertEqual(apps[("Microsoft Excel", "Outlook")], 1)
+        self.assertEqual(apps[("Microsoft Excel", "Google Chrome")], 1)
+        only = insights.analysis(self.conn, "day", self.D, "Navegação")
+        self.assertLess(only["active_s"], 300)
+        self.assertEqual(only["transitions"]["apps"], [])
+
+    def test_category_detail(self):
+        c = insights.category_detail(self.conn, "Gestão de G&A", "day", self.D)
+        k = c["kpis"]
+        self.assertGreater(k["share"], 80)
+        self.assertEqual(k["windows"], 1)
+        self.assertEqual(k["focus_blocks"], 1)
+        self.assertEqual(c["windows"][0]["visits"], 2)        # interrompida pelo Outlook
+        self.assertGreater(c["hours"][9], 2300)
+        self.assertTrue(any(r["pattern"] == "G&A" for r in c["rules"]))
+
+    def test_window_detail(self):
+        w = insights.window_detail(self.conn, EXCEL[0], EXCEL[2], "day", self.D)
+        self.assertEqual(w["kpis"]["visits"], 2)
+        self.assertEqual(w["category"], "Gestão de G&A")
+        self.assertEqual([n["title"] for n in w["before"]], [OUTLOOK[2]])
+        self.assertEqual({n["title"] for n in w["after"]}, {OUTLOOK[2], CHROME[2]})
+        self.assertEqual(w["after"][0]["process"] in ("outlook.exe", "chrome.exe"), True)
+        self.assertEqual(w["all_time"]["days"], 1)
+        with self.assertRaises(KeyError):
+            insights.window_detail(self.conn, "nada.exe", "x", "day", self.D)
+
+
 
 class ServerTests(unittest.TestCase):
     @classmethod
@@ -266,6 +316,17 @@ class ServerTests(unittest.TestCase):
         self.assertIn("kpis", json.loads(body))
         self.assertEqual(self.req("/api/summary?view=xx")[0], 400)
         self.assertEqual(self.req("/api/export?view=day&date=2026-12-03")[0], 200)
+
+    def test_detail_routes(self):
+        st, body = self.req("/api/analysis?view=month&date=2026-12-03")
+        self.assertEqual(st, 200)
+        self.assertIn("heatmap", json.loads(body))
+        st, body = self.req("/api/category?view=day&date=2026-12-03&name=" + urllib.parse.quote("Gestão de G&A"))
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(body)["name"], "Gestão de G&A")
+        self.assertEqual(self.req("/api/category?view=day")[0], 400)
+        self.assertEqual(self.req("/api/window?view=day&process=nada.exe&title=x")[0], 404)
+        self.assertEqual(self.req("/api/window?view=day")[0], 400)
 
 
 if __name__ == "__main__":
